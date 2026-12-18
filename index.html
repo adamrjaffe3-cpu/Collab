@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Collab daily games</title>
+<meta name="claude:search" content="Collab is a pair of daily two-player games played apart and revealed together. Word wheel gives each player the same nine letters and two minutes, then shows a Venn diagram of shared and separate words with a team score and a head-to-head. Same brain asks five quick prompts and scores how many answers match, with each player calling the result. Players swap result codes to open an animated reveal. Bright two-ink risograph look in pink and blue. Similar to a newspaper word wheel, Spelling Bee or Herd Mentality.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Familjen+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Plan: two-ink risograph print. Pink is you, blue is your partner, and the inks overprint to indigo wherever you agree.
+     One centred column; the wheel is the hero of every screen. Hard offsets instead of soft shadows. Single light theme by choice. */
+  --paper:#F1EFF5;--card:#FCFBFE;--ink:#1A163F;--muted:#66638A;--pink:#FF3F9F;--blue:#1E63F0;--mix:#2A1C9B;--sun:#FFD23F;--line:rgba(26,22,63,.16);
+  --display:"Bagel Fat One","Arial Rounded MT Bold","Trebuchet MS",sans-serif;--body:"Familjen Grotesk","Segoe UI",system-ui,sans-serif;
+  color-scheme:light}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:500 17px/1.45 var(--body);-webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:hidden}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:40;opacity:.16;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .1 0 0 0 0 .09 0 0 0 0 .25 0 0 0 .55 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>")}
+h1,h2,p,ul,ol{margin:0}ul,ol{padding:0;list-style:none}
+h1{font:400 clamp(40px,8.4vw,68px)/.98 var(--display);letter-spacing:.005em;text-wrap:balance}
+h2{font:700 13px/1.2 var(--body);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{border:2px solid var(--ink);background:var(--card);border-radius:14px;padding:12px 18px;font-weight:700;box-shadow:3px 3px 0 var(--ink);transition:transform .08s,box-shadow .08s;touch-action:manipulation}
+.btn:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
+.btn.primary{background:var(--blue);color:#fff;box-shadow:4px 4px 0 var(--pink)}
+.btn.primary:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--pink)}
+.link{border:0;background:none;padding:6px 2px;color:var(--muted);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+[hidden]{display:none!important}
+main{max-width:1020px;margin:0 auto;padding:8px 20px 72px;overflow-x:clip}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:baseline;gap:6px;padding:5px 11px 6px;border-radius:999px;border:2px solid var(--ink);background:var(--card);font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:14px;transition:opacity .28s,transform .28s cubic-bezier(.2,1.4,.4,1)}
+.chip small{font-size:11px;opacity:.7;letter-spacing:0}
+.pre{opacity:0;transform:translateY(10px) scale(.9)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1020px;margin:0 auto;padding:16px 20px 8px}
+.brand{display:flex;align-items:center;gap:10px}
+.mark{position:relative;width:38px;height:26px;isolation:isolate}
+.mark i{position:absolute;top:0;width:26px;height:26px;border-radius:50%;mix-blend-mode:multiply}
+.mark i:first-child{left:0;background:var(--pink)}.mark i:last-child{right:0;background:var(--blue)}
+.word{font:400 26px/1 var(--display);text-shadow:2px 2px 0 var(--pink)}
+.daytag{font-weight:700;font-size:14px;padding:5px 12px;border:2px solid var(--ink);border-radius:999px;background:var(--card);white-space:nowrap}
+</style>
+<claude-header class="top">
+  <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i></span><span class="word">Collab</span></div>
+  <span class="daytag" id="dayTag">Today's wheel</span>
+</claude-header>
+
+<main>
+
+<style>
+.games{display:inline-flex;gap:4px;padding:4px;border:2px solid var(--ink);border-radius:999px;background:var(--card);margin-top:6px}
+.games button{border:0;background:none;border-radius:999px;padding:7px 16px;font-weight:700;font-size:15px}
+.games button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.duo{position:relative;aspect-ratio:1/.82;isolation:isolate;width:100%}
+.duo i{position:absolute;top:12%;width:57%;height:72%;border-radius:30px;mix-blend-mode:multiply;display:grid;place-items:center;font:400 clamp(80px,18vw,130px)/1 var(--display)}
+.duo i:first-child{left:1%;background:var(--pink);transform:rotate(-7deg);color:var(--ink)}
+.duo i:last-child{right:1%;background:var(--blue);transform:rotate(6deg);color:#fff}
+</style>
+<p class="practice" id="onlineErr" hidden></p>
+<div class="games" id="games" role="group" aria-label="Choose a game"><button type="button" id="gWheel" aria-pressed="true">Word wheel</button><button type="button" id="gBrain" aria-pressed="false">Same brain</button></div>
+
+<style>
+#home{display:grid;gap:28px;align-items:center;padding-top:14px}
+.pitch h1 span{color:var(--blue);text-shadow:3px 3px 0 var(--pink)}
+.pitch .lede{margin-top:16px;max-width:34em;color:var(--ink)}
+.steps{margin-top:20px;display:grid;gap:10px;max-width:34em;counter-reset:s}
+.steps li{display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:start}
+.steps li::before{counter-increment:s;content:counter(s);font:400 18px/30px var(--display);width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--paper);text-align:center}
+.steps b{color:var(--mix)}
+.go{margin-top:24px;display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.field{display:grid;gap:6px;flex:1 1 180px;max-width:260px}
+.field label{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.field input{font:600 17px var(--body);color:var(--ink);padding:12px 14px;border:2px solid var(--ink);border-radius:14px;background:var(--card);width:100%}
+.go .btn{font-size:18px;padding:13px 22px}
+.fine{margin-top:12px;font-size:14px;color:var(--muted)}
+.practice{margin-bottom:14px;display:inline-flex;flex-wrap:wrap;gap:4px 10px;align-items:center;padding:6px 12px;border-radius:12px;background:var(--sun);border:2px solid var(--ink);font-size:14px;font-weight:700}
+.practice .link{color:var(--ink);padding:0}
+.stage{position:relative;justify-self:center;width:min(100%,400px)}
+.stage::before{content:"";position:absolute;inset:-6% -5% 30% 34%;background:radial-gradient(var(--pink) 1.7px,transparent 2.2px) 0 0/11px 11px;-webkit-mask:radial-gradient(closest-side,#000 30%,transparent);mask:radial-gradient(closest-side,#000 30%,transparent);opacity:.75}
+.wheel{display:block;width:100%;height:auto;position:relative;overflow:visible;user-select:none;-webkit-user-select:none}
+.wheel .body{filter:drop-shadow(5px 5px 0 var(--pink))}
+.wheel .seg path,.wheel .seg circle{fill:var(--card);stroke:var(--ink);stroke-width:3;stroke-linejoin:round;transition:fill .12s}
+.wheel .seg text{font:400 40px var(--display);fill:var(--ink);text-anchor:middle;dominant-baseline:central;pointer-events:none;transition:fill .12s}
+.wheel .seg.mid circle{fill:var(--pink)}
+.wheel .seg.mid text{font-size:50px}
+.wheel .seg{cursor:pointer;transform-box:fill-box;transform-origin:center;transition:transform .08s;outline:none}
+.wheel .seg:active{transform:scale(.95)}
+.wheel .seg.on path{fill:var(--blue)}.wheel .seg.on text{fill:#fff}
+.wheel .seg.mid.on circle{fill:var(--mix)}
+.wheel .seg:focus-visible path,.wheel .seg:focus-visible circle{stroke:var(--sun);stroke-width:5}
+.wheel.masked .seg{cursor:default}
+.wheel .track{fill:none;stroke:var(--line);stroke-width:7}
+.wheel .time{fill:none;stroke:var(--blue);stroke-width:7;stroke-linecap:round;transform:rotate(-90deg);transform-origin:170px 170px}
+.wheel.hurry .time{stroke:var(--pink)}
+.wheel .outer{transform-origin:170px 170px}
+.wheel .outer.spin{animation:spin .35s cubic-bezier(.3,1.3,.5,1)}
+@keyframes spin{from{transform:rotate(-70deg)}to{transform:none}}
+@media(min-width:860px){#home{grid-template-columns:1.05fr .95fr;gap:48px;padding-top:36px}}
+</style>
+<section id="home">
+  <div class="pitch">
+    <p class="practice" id="practiceNote" hidden><span id="practiceText">Practice wheel from an earlier day</span> <button class="link" id="bToday" type="button">Back to today's wheel</button></p>
+    <h1>Play it apart. See it <span>together.</span></h1>
+    <div class="only-wheel">
+    <p class="lede">You and a partner each get the same nine letters and two minutes. When you have both played, <span class="code-txt">swap codes and </span>watch your two word lists overlap.</p>
+    <ol class="steps">
+      <li><span>Make words of three letters or more. Every word must use the <b>centre letter</b>.</span></li>
+      <li><span>Longer words score more: a 3-letter word is 1 point, the full 9-letter word is 12.</span></li>
+      <li><span class="code-txt">Send your code to your partner, paste theirs, and open the reveal.</span><span class="live-txt" hidden>Add someone to a circle with an invite link. Once you have both played, the reveal opens.</span></li>
+    </ol>
+    </div>
+    <div class="only-brain" hidden>
+    <p class="lede">You and a partner each answer the same five prompts, without conferring. The aim is to give the answer your partner gives.</p>
+    <ol class="steps">
+      <li><span>You get <b>20 seconds</b> a prompt. Go with the first thing that comes to mind.</span></li>
+      <li><span>Then call it: guess how many of the five you matched.</span></li>
+      <li><span class="code-txt">Send your code to your partner, paste theirs, and open the reveal.</span><span class="live-txt" hidden>Add someone to a circle with an invite link. Once you have both played, the reveal opens.</span></li>
+    </ol>
+    </div>
+    <div class="go">
+      <div class="field"><label for="nameIn">Your name</label><input id="nameIn" maxlength="14" autocomplete="given-name" placeholder="First name is fine"></div>
+      <button class="btn primary" id="bStart" type="button">Start my two minutes</button>
+    </div>
+    <p class="fine" id="homeSay" aria-live="polite"></p>
+    <p class="fine only-wheel">The clock starts straight away and cannot be paused. Type on a keyboard or tap the letters.</p>
+    <p class="fine only-brain" hidden>The first prompt's clock starts straight away.</p>
+  </div>
+  <div class="stage"><div class="duo only-brain" hidden aria-hidden="true"><i>?</i><i>?</i></div><svg class="wheel masked only-wheel" id="homeWheel" viewBox="0 0 340 340" role="img" aria-label="A word wheel with its letters hidden until you start"></svg></div>
+</section>
+
+<style>
+#play{display:grid;gap:18px;padding-top:6px}
+.board{display:grid;gap:12px;justify-items:center}
+.hud{display:flex;justify-content:space-between;align-items:baseline;width:min(100%,400px)}
+.clock{font:400 40px/1 var(--display);font-variant-numeric:tabular-nums}
+.clock.hurry{color:var(--pink);text-shadow:2px 2px 0 var(--ink)}
+.tally{font-weight:600;color:var(--muted)}.tally b{font:400 24px/1 var(--display);color:var(--ink);margin-left:8px}
+.entry{min-height:58px;display:flex;align-items:center;justify-content:center;gap:2px;font:400 44px/1 var(--display);text-transform:uppercase;letter-spacing:.03em}
+.entry .ph{font:600 16px var(--body);color:var(--muted);text-transform:none;letter-spacing:0}
+.entry .c{color:var(--pink);text-shadow:2px 2px 0 var(--ink)}
+.entry.bad{animation:shake .3s}.entry.stale{opacity:.45}.entry.good{animation:pop .3s}
+@keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+@keyframes pop{40%{transform:scale(1.12)}}
+.say{min-height:24px;font-weight:700;font-size:15px;text-align:center}
+.say.ok{color:var(--blue)}.say.no{color:#C4126A}
+#play .stage{width:min(100%,360px)}
+.keys{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:10px;width:min(100%,400px);margin-top:6px}
+.side{display:grid;gap:12px;align-content:start}
+.side .chips{min-height:44px}
+.side .none{color:var(--muted);font-size:15px}
+.chip.new{animation:pop .35s}
+.chip.nine{background:var(--sun)}
+#bFinish{justify-self:start}
+@media(min-width:860px){#play{grid-template-columns:420px 1fr;gap:48px;padding-top:20px}.side{padding-top:64px}}
+</style>
+<section id="play" hidden>
+  <div class="board">
+    <div class="hud"><div class="clock" id="clock" role="timer" aria-label="Time left">2:00</div><div class="tally"><b id="pWords">0</b> words <b id="pPts">0</b> pts</div></div>
+    <div class="entry" id="entry"></div>
+    <div class="say" id="say" aria-live="polite"></div>
+    <div class="stage"><svg class="wheel" id="wheel" viewBox="0 0 340 340" aria-label="Letter wheel"></svg></div>
+    <div class="keys">
+      <button class="btn" id="bShuffle" type="button">Shuffle</button>
+      <button class="btn" id="bDel" type="button">Delete</button>
+      <button class="btn primary" id="bEnter" type="button">Enter</button>
+    </div>
+  </div>
+  <div class="side">
+    <h2>Your words</h2>
+    <ul class="chips" id="foundList"></ul>
+    <p class="none" id="foundNone">Nothing yet. Short words count too.</p>
+    <button class="link" id="bFinish" type="button">Finish early</button>
+  </div>
+</section>
+
+<style>
+#bplay{display:grid;gap:18px;justify-items:center;padding-top:18px;text-align:center}
+.bdots{display:flex;gap:8px}
+.bdots i{width:34px;height:10px;border-radius:999px;border:2px solid var(--ink);background:var(--card)}
+.bdots i.done{background:var(--mix)}.bdots i.now{background:var(--sun)}
+.bcount{font-size:13px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.prompt{font-size:clamp(34px,7.4vw,58px);max-width:14em;min-height:2.05em;display:grid;align-items:center}
+.btime{width:min(100%,460px);height:14px;border:2px solid var(--ink);border-radius:999px;overflow:hidden;background:var(--card)}
+.btime span{display:block;height:100%;background:var(--blue);transform-origin:left}
+.btime span.hurry{background:var(--pink)}
+#bAns{font:400 30px var(--display);text-align:center;color:var(--ink);width:min(100%,460px);padding:14px 16px;border:3px solid var(--ink);border-radius:18px;background:var(--card);box-shadow:5px 5px 0 var(--pink)}
+#bAns::placeholder{font:600 16px var(--body);color:var(--muted)}
+#bAsk,#bCallBox{display:grid;gap:18px;justify-items:center;width:100%}
+#bCallBox .lede{max-width:30em}
+#bNext{font-size:18px;padding:13px 26px}
+.callrow{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.callrow .btn{width:60px;height:60px;padding:0;font:400 26px var(--display);border-radius:50%}
+</style>
+<section id="bplay" hidden>
+  <div class="bdots" id="bDots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  <div id="bAsk">
+    <p class="bcount" id="bCount">Prompt 1 of 5</p>
+    <h1 class="prompt" id="bPrompt"></h1>
+    <div class="btime" aria-hidden="true"><span id="bBar"></span></div>
+    <input id="bAns" maxlength="28" aria-label="Your answer" placeholder="First thing that comes to mind" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next">
+    <button class="btn primary" id="bNext" type="button">Lock it in</button>
+    <p class="fine">Give the answer you think your partner will give. No conferring.</p>
+  </div>
+  <div id="bCallBox" hidden>
+    <p class="bcount">Last step</p>
+    <h1 class="prompt">Call it.</h1>
+    <p class="lede">How many of the five do you think you matched? The closer call wins the head-to-head.</p>
+    <div class="callrow" id="bCallRow"><button class="btn" type="button" data-n="0">0</button><button class="btn" type="button" data-n="1">1</button><button class="btn" type="button" data-n="2">2</button><button class="btn" type="button" data-n="3">3</button><button class="btn" type="button" data-n="4">4</button><button class="btn" type="button" data-n="5">5</button></div>
+  </div>
+</section>
+
+<style>
+.mine{display:grid;gap:12px;max-width:34em}
+.mine li{display:grid;gap:2px;padding-left:14px;border-left:5px solid var(--pink)}
+.mine .dq{font-size:14px;color:var(--muted);font-weight:600}
+.mine b{font:400 22px/1.15 var(--display);text-transform:uppercase;overflow-wrap:anywhere}
+.mine b.none{color:var(--muted)}
+.callnote{font-weight:700}
+#done{display:grid;gap:24px;padding-top:14px}
+#done h1{font-size:clamp(34px,6.6vw,54px)}
+.stats{display:flex;flex-wrap:wrap;gap:10px 34px}
+.stat b{display:block;font:400 44px/1 var(--display);font-variant-numeric:tabular-nums}
+.stat b.wordy{text-transform:uppercase;font-size:clamp(28px,6vw,44px);color:var(--blue);text-shadow:2px 2px 0 var(--pink)}
+.stat span{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.ticket{display:grid;border:2px solid var(--ink);border-radius:20px;background:var(--card);box-shadow:6px 6px 0 var(--blue)}
+.half{padding:20px;display:grid;gap:10px;align-content:start}
+.half+.half{border-top:2px dashed var(--ink)}
+.half h3{margin:0;font:400 24px/1.1 var(--display)}
+.half p{font-size:15px;color:var(--muted)}
+.half textarea{font:600 14px/1.4 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);width:100%;min-height:74px;resize:none;padding:10px 12px;border-radius:12px;border:2px solid var(--ink);background:var(--paper);word-break:break-all}
+.half .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.half .note{font-size:14px;font-weight:700;color:var(--blue)}
+.half .err{color:#C4126A;font-weight:700;min-height:0}
+.sample{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.sample p{color:var(--muted)}
+@media(min-width:760px){.ticket{grid-template-columns:1fr 1fr}.half+.half{border-top:0;border-left:2px dashed var(--ink)}}
+</style>
+<section id="done" hidden>
+  <h1 id="doneTitle">Time.</h1>
+  <div class="stats only-wheel">
+    <div class="stat"><b id="dWords">0</b><span>words</span></div>
+    <div class="stat"><b id="dPts">0</b><span>points</span></div>
+    <div class="stat"><b id="dLong" class="wordy">–</b><span>longest word</span></div>
+  </div>
+  <ul class="chips only-wheel" id="doneWords"></ul>
+  <ol class="mine only-brain" id="doneAns" hidden></ol>
+  <p class="callnote only-brain" id="doneCall" hidden></p>
+  <details id="codeSwap" open><summary>Swap codes with a partner</summary>
+  <div class="ticket">
+    <div class="half">
+      <h3>1. Send your code</h3>
+      <p><span class="only-wheel">Message this to your partner. It holds your word list for this wheel.</span><span class="only-brain" hidden>Message this to your partner. It holds your five answers and your call.</span></p>
+      <textarea id="myCode" readonly aria-label="Your result code"></textarea>
+      <div class="row"><button class="btn" id="bCopy" type="button">Copy my code</button><span class="note" id="copySay" aria-live="polite"></span></div>
+    </div>
+    <div class="half">
+      <h3>2. Paste theirs</h3>
+      <p>They play the same day's game on their own phone or laptop, then send you their code.</p>
+      <textarea id="partnerCode" aria-label="Your partner's result code" placeholder="COLLAB-…" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
+      <div class="row"><button class="btn primary" id="bReveal" type="button">Open the reveal</button></div>
+      <p class="err" id="codeErr" aria-live="polite"></p>
+    </div>
+  </div>
+  </details>
+  <div class="sample"><p>Nobody to play with yet?</p><button class="btn" id="bSample" type="button">Try the reveal with Robin, a sample partner</button></div>
+</section>
+
+<style>
+#reveal{display:grid;gap:30px;padding-top:14px}
+.rvhead{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.rvhead h1{font-size:clamp(34px,7vw,58px);overflow-wrap:anywhere}
+.rvhead .me{color:var(--pink);text-shadow:2px 2px 0 var(--ink)}.rvhead .them{color:var(--blue)}.rvhead .x{color:var(--mix);font-size:.7em}
+.pill{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:var(--sun);border:2px solid var(--ink)}
+.rvgrid{display:grid;gap:26px;align-items:center}
+.vennbox{display:grid;gap:12px;justify-items:center}
+.venn{position:relative;width:100%;max-width:440px;isolation:isolate}
+.circ{position:absolute;border-radius:50%;mix-blend-mode:multiply;transition:transform 1.1s cubic-bezier(.2,.9,.25,1),opacity .35s}
+.circ.a{background:var(--pink)}.circ.b{background:var(--blue)}
+.venn.out .circ.a{transform:translateX(-70%);opacity:0}.venn.out .circ.b{transform:translateX(70%);opacity:0}
+.n{position:absolute;transform:translate(-50%,-50%);font:400 clamp(30px,8vw,46px)/1 var(--display);font-variant-numeric:tabular-nums;transition:opacity .3s}
+.n.na{color:var(--ink)}.n.nb,.n.nc{color:#fff}
+.venn.out .n,.venn.quiet .n{opacity:0}
+.vkey{display:flex;justify-content:space-between;gap:8px;width:100%;max-width:440px;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.vkey span{flex:1;text-align:center;overflow-wrap:anywhere}
+.vkey .ka{color:#C4126A;text-align:left}.vkey .kb{color:var(--mix)}.vkey .kc{color:var(--blue);text-align:right}
+.vcap{text-align:center;max-width:30em;font-weight:600}
+.scores{display:grid;gap:22px}
+.team{display:grid;grid-template-columns:112px 1fr;gap:18px;align-items:center}
+.ring{width:112px;height:112px}
+.ring .rt{fill:none;stroke:var(--line);stroke-width:12}
+.ring .rv{fill:none;stroke:var(--mix);stroke-width:12;stroke-linecap:round;transform:rotate(-90deg);transform-origin:60px 60px;transition:stroke-dashoffset 1s cubic-bezier(.3,.8,.3,1)}
+.ring.hit .rv{stroke:var(--blue)}
+.ring text{font:400 34px var(--display);fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.big{font:400 22px/1.15 var(--display);margin-top:4px}
+.sub{font-size:15px;color:var(--muted);margin-top:4px;max-width:30em}
+.duel{display:grid;gap:8px}
+.bar{display:flex;height:34px;border:2px solid var(--ink);border-radius:999px;overflow:hidden;background:var(--card)}
+.bar span{transition:flex-grow 1s cubic-bezier(.3,.8,.3,1);flex:0 0 0}
+.bar .ba{background:var(--pink)}.bar .bb{background:var(--blue)}
+.duelnums{display:flex;justify-content:space-between;gap:10px;font-weight:700}
+.duelnums b{font:400 26px/1 var(--display);font-variant-numeric:tabular-nums;margin:0 6px}
+.duelnums span{overflow-wrap:anywhere}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.col{display:grid;gap:10px;align-content:start;min-width:0}
+.col h2{display:flex;gap:6px;align-items:center;min-width:0;overflow-wrap:anywhere}
+.col h2::before{content:"";flex:none;width:12px;height:12px;border-radius:50%;background:var(--dot)}
+.col .chips{flex-direction:column;align-items:flex-start;gap:6px}
+.col .chip{max-width:100%;font-size:13px;padding:4px 9px 5px;letter-spacing:.02em}
+.col.ca{--dot:var(--pink)}.col.ca .chip{background:var(--pink)}
+.col.cb{--dot:var(--mix)}.col.cb .chip{background:var(--mix);color:#fff}
+.col.cc{--dot:var(--blue)}.col.cc .chip{background:var(--blue);color:#fff}
+.col .empty{font-size:14px;color:var(--muted)}
+.missed{display:grid;gap:10px}
+.missed .chip{border-style:dashed;background:transparent}
+.missed .chip.nine{background:var(--sun);border-style:solid}
+.after{display:flex;flex-wrap:wrap;gap:12px}
+@media(min-width:860px){.rvgrid{grid-template-columns:1fr 1fr;gap:48px}.cols{gap:28px}.col .chips{flex-direction:row;flex-wrap:wrap}.col .chip{font-size:14px}}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
+</style>
+<section id="reveal" hidden>
+  <div class="rvhead">
+    <h1><span class="me" id="rvMe"></span> <span class="x">×</span> <span class="them" id="rvThem"></span></h1>
+    <span class="pill" id="sampleTag" hidden>Sample partner</span>
+  </div>
+  <div class="rvgrid">
+    <div class="vennbox">
+      <div class="venn out" id="venn" role="img" aria-label="Venn diagram of the words each player found">
+        <div class="circ a"></div><div class="circ b"></div>
+        <b class="n na" id="nA">0</b><b class="n nb" id="nBoth">0</b><b class="n nc" id="nB">0</b>
+      </div>
+      <div class="vkey"><span class="ka" id="kA"></span><span class="kb">Both</span><span class="kc" id="kB"></span></div>
+      <p class="vcap" id="overlapLine"></p>
+    </div>
+    <div class="scores">
+      <div class="team">
+        <svg class="ring" id="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="rt" cx="60" cy="60" r="50"/><circle class="rv" id="ringV" cx="60" cy="60" r="50"/><text x="60" y="60" id="teamPts">0</text></svg>
+        <div><h2>Team score</h2><p class="big" id="teamBig"></p><p class="sub" id="teamSay"></p></div>
+      </div>
+      <div class="duel">
+        <h2>Head to head</h2>
+        <div class="bar" aria-hidden="true"><span class="ba" id="barA"></span><span class="bb" id="barB"></span></div>
+        <div class="duelnums"><span><span id="dnA"></span><b id="ptsA">0</b></span><span><b id="ptsB">0</b><span id="dnB"></span></span></div>
+        <p class="sub" id="duelSay"></p>
+      </div>
+    </div>
+  </div>
+  <div class="cols">
+    <div class="col ca"><h2 id="hA"></h2><ul class="chips" id="colA"></ul></div>
+    <div class="col cb"><h2>Both</h2><ul class="chips" id="colBoth"></ul></div>
+    <div class="col cc"><h2 id="hB"></h2><ul class="chips" id="colB"></ul></div>
+  </div>
+  <div class="missed">
+    <h2>Still on the wheel</h2>
+    <p class="sub" id="missedSay"></p>
+    <ul class="chips" id="missedList"></ul>
+  </div>
+  <div class="after">
+    <button class="btn" id="bReplay" type="button">Replay the reveal</button>
+    <button class="btn" id="bSwap" type="button">Use a different code</button>
+    <button class="btn primary" id="bPractice" type="button">Play a practice wheel</button>
+  </div>
+</section>
+
+<style>
+#circlesBox{grid-column:1/-1;display:grid;gap:14px;padding:20px;border:2px solid var(--ink);border-radius:20px;background:var(--card);box-shadow:6px 6px 0 var(--pink)}
+#circlesBox>h2{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.clist{display:grid;gap:14px}
+.circle{display:grid;gap:8px;padding-bottom:14px;border-bottom:2px dashed var(--line)}
+.chead{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;justify-content:space-between}
+.chead b{font:400 22px/1.1 var(--display);overflow-wrap:anywhere}
+.cmem{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
+.cmem .who{font-weight:700;overflow-wrap:anywhere}
+.st{color:var(--muted);font-size:15px}
+.st.go{color:var(--blue);font-weight:700}
+.btn.small{padding:8px 14px;font-size:15px}
+.crow{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.cnote{font-weight:700;color:var(--blue)}
+.cnote:empty{display:none}
+.clink{font:600 13px ui-monospace,Menlo,Consolas,monospace;width:100%;padding:8px 10px;border:2px solid var(--ink);border-radius:10px;background:var(--paper);color:var(--ink)}
+#cInvite{display:grid;gap:10px;padding:14px;border-radius:14px;background:var(--sun);border:2px solid var(--ink);font-weight:700}
+#codeSwap>summary{cursor:pointer;font-weight:700;margin-bottom:14px}
+</style>
+<section id="circlesBox" hidden>
+  <h2><span>Your circles</span><button class="link" id="cRefresh" type="button">Check again</button></h2>
+  <div id="cInvite" hidden><span>You have been invited to a circle.</span><div class="crow"><button class="btn primary" id="bJoin" type="button">Join the circle</button></div></div>
+  <div class="crow" id="cNameRow"><div class="field"><label for="cMyName">Your name</label><input id="cMyName" maxlength="14" autocomplete="given-name" placeholder="First name is fine"></div></div>
+  <p class="cnote" id="cNote" aria-live="polite"></p>
+  <p class="st" id="cSaving" hidden>Saving your result…</p>
+  <button class="btn small" id="cRetry" type="button" hidden>Try saving again</button>
+  <ul class="clist" id="cList"></ul>
+  <p class="st" id="cEmpty">No circles yet. Start one and send the invite link to someone you want to play with.</p>
+  <div class="crow"><div class="field"><label for="cName">Start a circle</label><input id="cName" maxlength="24" placeholder="Family, Flat 4, Mum and me"></div><button class="btn" id="bCircle" type="button">Create circle</button></div>
+</section>
+
+<style>
+#breveal{display:grid;gap:26px;padding-top:14px}
+.brgrid{display:grid;gap:30px;align-items:start}
+.rows{display:grid;gap:18px}
+.row{display:grid;gap:8px;transition:opacity .35s,transform .35s}
+.row.pre{opacity:0;transform:translateY(14px)}
+.q{display:flex;gap:10px;align-items:center;font-weight:700}
+.qn{flex:none;font:400 15px/26px var(--display);width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--paper);text-align:center}
+.tag{margin-left:auto;font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:var(--mix);color:#fff;opacity:0;transform:scale(.6);transition:opacity .2s,transform .3s cubic-bezier(.2,1.6,.4,1)}
+.row.match .tag{opacity:1;transform:none}
+.pair{display:flex;justify-content:center;gap:14px;isolation:isolate}
+.ans{flex:1 1 0;min-width:0;display:grid;place-items:center;min-height:62px;padding:10px 18px;border-radius:16px;font:400 clamp(17px,4.6vw,24px)/1.1 var(--display);text-transform:uppercase;text-align:center;overflow-wrap:anywhere;mix-blend-mode:multiply;position:relative;transition:transform .5s cubic-bezier(.3,1.5,.5,1)}
+.ans.a{background:var(--pink);color:var(--ink)}.ans.b{background:var(--blue);color:#fff}
+.ans.none span{opacity:.7;font:600 15px var(--body);text-transform:none}
+.row.match .ans.a{transform:translateX(17px)}.row.match .ans.b{transform:translateX(-17px)}
+.row.miss .pair{animation:shake .3s}
+.row.hid .ans span{visibility:hidden}
+.row.hid .ans::after{content:"?";position:absolute;inset:0;display:grid;place-items:center;font-size:30px}
+.row.show .ans span{animation:flip .35s}
+@keyframes flip{from{transform:rotateX(90deg);opacity:0}to{transform:none;opacity:1}}
+.sameb{justify-self:center;font-size:14px;padding:2px}
+.sameb.off{display:none}
+.row.hid .sameb,.row.pre .sameb{visibility:hidden}
+.finale{display:grid;gap:24px}
+.finale .big,.finale .sub{transition:opacity .4s}
+.finale.quiet .big,.finale.quiet .sub{opacity:0}
+.rule{max-width:44em}
+@media(min-width:860px){.brgrid{grid-template-columns:1.15fr .85fr;gap:56px}.finale{position:sticky;top:20px}}
+</style>
+<section id="breveal" hidden>
+  <div class="rvhead">
+    <h1><span class="me" id="brMe"></span> <span class="x">×</span> <span class="them" id="brThem"></span></h1>
+    <span class="pill" id="brSample" hidden>Sample partner</span>
+  </div>
+  <div class="brgrid">
+    <ol class="rows" id="bRows"></ol>
+    <div class="finale" id="bFinale">
+      <div class="team">
+        <svg class="ring" id="bRing" viewBox="0 0 120 120" aria-hidden="true"><circle class="rt" cx="60" cy="60" r="50"/><circle class="rv" id="bRingV" cx="60" cy="60" r="50"/><text x="60" y="60" id="bMatchN">0</text></svg>
+        <div><h2>Same brain score</h2><p class="big" id="bBig"></p><p class="sub" id="bSay"></p></div>
+      </div>
+      <div class="duel"><h2>Who called it</h2><p class="big" id="bCalls"></p><p class="sub" id="bCallSay"></p></div>
+    </div>
+  </div>
+  <p class="sub rule">Answers match when they are the same word, ignoring capitals, plurals and small words like "a" or "the". If you plainly meant the same thing, use the link under that pair. Your partner needs to do the same on their screen.</p>
+  <div class="after">
+    <button class="btn" id="bReplay2" type="button">Replay the reveal</button>
+    <button class="btn" id="bSwap2" type="button">Use a different code</button>
+    <button class="btn primary" id="bPractice2" type="button">Play a practice set</button>
+  </div>
+</section>
+
+</main>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<script>
+(function(){
+"use strict";
+var P=[{"s":"fireworks","c":"r","w":"err errs fir fire fires firework fireworks firs for fore fores fork forks fries frisk fro ire irk irks ore ores rework rife rifer rise riser risk roe roes rose rosier row rows sir sire sore sorer swore wire wires wiser wore work worker workers works worries worse","x":"fer firer firers orris osier ref refs resow reworks rower rowers serf serif skier sower weir weirs","t":40},{"s":"chocolate","c":"t","w":"act alto ate cat catch chalet chat cheat chocolate cleat clot cloth clothe coat colt cot eat etch halt hat hate heat hoot hot hotel latch late lath lathe let loath loathe locate loot lot oath octal taco talc tale tea teach the toe too tool","x":"cachet cahoot coot cote eta helot oat ocelot teal tho thole tole","t":30},{"s":"adventure","c":"d","w":"advent adventure advert and ardent averted dare darn dart date daunt dean dear deer den dent deter due duet dune duvet earned end endear endure evade neared need nerved nuder ranted rated raved ravened read red reed rend rented rude rued teared teed tend tender tenured trade tread treed trend trued tundra tuned turned under unread vend vented ventured","x":"anted dater denature denture derv drat dun eared endue evader nerd rand tad tared ted trad unrated vaunted verdant","t":55},{"s":"breakfast","c":"b","w":"abate abates abet abets abreast bake baker bakers bakes bar bare bares barest bark barks bars base baser bask basket baste bat bats beak beaks bear bears beast beat beats best bet beta bets brake brakes brat brats break breakfast breaks kerb kerbs saber sabre stab tab tabs","x":"abaft abase baa baas bast baster bate bates betas brae braes fab sabra taskbar","t":40},{"s":"wonderful","c":"f","w":"elf fed felon fen fend fern feud few fled flew flounder flour floured flow flowed flower flown flu flue foe fold folder fond fonder fondle for ford fore foul fouled fouler found founder four fowl fowled fro frond frown frowned fuel fun fund fur furl furled refund underflow unfold wolf wolfed wonderful","x":"enfold fer floe fondue ref refold unfed woeful","t":50},{"s":"yesterday","c":"d","w":"ads dare dares dart darts date dates day days dear dearest dears deer desert deter deters dry dye dyes eased erased eyed rated read reads ready red reds reed reeds rested sad seared seated sedate sedater seed seedy stared stayed steady strayed tardy teared teased teed trade trades tread treads treed yard yards yesterday","x":"dater daters deary drat dray drays drys dyer dyers eared rads redye redyes reedy sated stead steed tad tads tared tasered ted teds trad","t":50},{"s":"something","c":"m","w":"egoism egotism emit emits gem gems gnome gnomes hem hems him home homes homiest homing item items men mesh meshing met meting mien miens might mine mines mint mints mist mite mites moist moisten monies month months most moth moths ohm ohms omen omens omit omits smite smith smog smote some something stem them time times tome tomes","x":"emo emos emoting ems gnomish hims inmost ism meg megs meh mes meson moi monist mosh moshing mot mote motes mots oms semi shim sim theism tom toms","t":50},{"s":"beautiful","c":"t","w":"abet albeit ate bait bat beat beautiful befit belt bet beta bit bite bleat built but eat fat fate fault feat felt filet fit flat flit flute futile late left let lift lit lute tab table tail tale tea tie tile tub tuba tube","x":"abut aft bate beaut bluet eta feta fetal fiat lite tali tau teal til tubal tubful tubule","t":30},{"s":"afternoon","c":"t","w":"afoot after afternoon ant art ate atone eat fat fate feat font foot fort forte fret front neat net not note often onto ornate raft rant rat rate rent root rot rote tan tanner tar tea tear ten tenor toe ton tone tonne too tore torn","x":"aft anent ante eta feta footer frat nonfat oat oaten oft orate rota tare tarn taro tenon tern toner tor","t":30},{"s":"elephants","c":"h","w":"ash ashen elephant elephants hale hales halest halt halts has haste hasten hat hate hates hats heal heals heap heaps heat heats heel heels help helps hen hens lash lath lathe lathes laths leash path paths phase shape she sheen sheep sheet than the thee then these","x":"ethane hap hasp hast hep hes nah neath nth pah peahen peahens phat plash shale shalt spathe staph thane thanes thees","t":40},{"s":"furniture","c":"r","w":"err fern finer fir fire fret fruit fur furniture future inert infer inter ire nurture rein rent return rife rifer rift rite rue ruin run rune runt rut tier tire true truer tuner turf turn turner untrue untruer urn","x":"fer firer inure niter nitre ref refit rerun runtier tern trier","t":30},{"s":"newspaper","c":"n","w":"anew answer aspen earn earns nap nape napes naps near nears new newer news newspaper pan pane panes pans pawn pawns pen pens prawn prawns preen preens ran renew renews sane saner seen sewn snap snare sneer span spawn swan wan wane wanes warn warns wean weans wren wrens","x":"awn awns ens nae napper nappers neap neaps peen peens pwn pwns ranee ranees resewn snapper ween weens wen wens","t":40},{"s":"mountains","c":"o","w":"amount amounts anoint anoints anon atom atoms auto autos into ion ions iota iotas mansion mason moan moans moat moats moist most mount mountain mountains mounts nation nations non not noun nouns omit omits onus oust out outs snot snout son ton tons union unions unison unto","x":"amino amnion amnions anion anions anons inmost moi monist mot mots nous oat oats oms sot sou sumo tom toms","t":45},{"s":"telescope","c":"o","w":"close closet clot clots colt colts cop cope copes cops cost cot cots elope elopes lop lope lopes lops lose lost lot lots opt opts plot plots poet poets pole poles pose post pot pots scope slop slope slot sole sop spot stole stop telescope toe toes top tops","x":"clop clops cols copse cote cotes oles ope opes ops peso pesto pol pols sloe sol sot tole topee topees","t":35},{"s":"landscape","c":"c","w":"ace aced aces acne ascend cad can canal canals candle candles cane caned canes cans cap cape caped capes caps case cased clad clan clans clap claps clasp clasped clean cleans dance dances lace laced laces lance lanced lances landscape pace paced paces palace palaces pecan pecans place placed places sac scald scale scaled scalp scalped scan scandal space spaced","x":"apace cads dace daces decal decals lac pascal pecs scad spec","t":60},{"s":"lunchtime","c":"t","w":"cent chute cite client cult cut cute emit etch ethic ethnic hilt hint hit hunt hut inlet itch item lent let lint lit lithe lunchtime lute melt met mint minuet minute mite multi mute net nit nut ten the them then thin tie tile time tin tune tunic unit unite untie until","x":"chit cutie lite milt mulct nth tench thine tic til tine tum tun unlit unmet","t":35},{"s":"microwave","c":"r","w":"acre air arc are arm car care carve core cover cower cram crave cream crew crime crow ear emir era ire mar mare microwave mire more mover mower oar ore over race ram rave raw ream rev rice rim roam roe row vicar waiver war warm waver wavier wear wire wore worm","x":"aver carom caver coir comer corm cowrie craw macro micro moire orc ramie rime rive rove vireo ware weir","t":35},{"s":"keyboards","c":"k","w":"ark arks ask asked bake baked baker bakers bakery bakes bark barked barks bask basked beak beaks brake braked brakes break breaks broke dark desk kerb kerbs key keyboard keyboards keys oak oaks okay okayed okays okra okras rake raked rakes sake sky soak soaked yak yaks yoke yoked yokes","x":"debark debarks dork dorks dorky drake drakes kayo kayoed kayos sarky ska","t":45},{"s":"cathedral","c":"l","w":"ale alert altar alter cartel cathedral chalet clad claret clear cleat cradle deal dealt delta earl hale haled haler halt halted halter heal held herald lace laced lad lade lard latch latched late later lath lathe lathed lather leach lead led let real talc tale","x":"alder areal caldera dale decal lac larch lea teal tracheal","t":40},{"s":"celebrate","c":"r","w":"abler acre alert alter arc are art bar bare bear beater beer beret blare brace bracelet brat car care cart cartel cater celebrate cereal claret clear crab crate create ear earl eater era erect later leer race rat rate react real rebate rebel reel reelect relate tar tear trace treacle treble tree","x":"baler berate blear bract brae caber caret creel ere tare","t":45},{"s":"geography","c":"e","w":"age ape are aye ear egg ego era ergo gape gayer gear geography gopher gore gorge grape grey hare heap hear her hero hey hope ogre opera ore page pager pare payer pea pear peg per pore prey pyre rage reap repay roe rope rye year","x":"erg goer hep hoer hype hyper ope rep rhea yea yeah yegg yep yer yore","t":30},{"s":"paperback","c":"a","w":"aback ace acre ape appear arc are area ark back backer bake baker bar bare bark beak bear brace brake break cab cake cap cape caper car care carp crab creak ear era pace pack packer pap papa paper paperback par pare park parka pea peak pear race rack rake rap reap recap","x":"apace baa bap brae caber crape kappa pacer repack","t":35},{"s":"passenger","c":"n","w":"anger angers aspen aspens earn earns enrage enrages gene genera genes genre genres green greens nag nags nap nape napes naps near nears pan pane panes pang pangs pans passenger pen pens preen preens ran rang range ranges sane saner sang sangs seen sense snag snags snap snaps snare snares sneer sneers span spans sprang","x":"ens gens gran grans nae neap neaps peen peens prang prangs ranee ranees sans sens","t":50},{"s":"staircase","c":"i","w":"air airs aria arias arise arises cite cites cries crises ice ices irate ire its raciest racist racists raise raises resist rice rices rise rises rite rites sari saris satire satires scariest sic siesta sir sire sires sirs sister sit site sites sits stair staircase stairs stir stirs tiara tiaras tie tier tiers ties tire tires tries","x":"astir atria caries cassia resit resits sics sis sitar sitars sties stria striae tarsi tic tics trice","t":50},{"s":"shoulders","c":"l","w":"dole doles duel duels held hold holder holders holds hole holed holes hurdle hurdles hurl hurled hurls led less lord lords lore lose loser losers loses loss loud louder louse louses lure lured lures lush lusher lushes old older role roles rule ruled rules should shoulder shoulders sled sleds slosh sloshed slur slurs slush sold solder solders sole soled soles soul souls","x":"hols lessor lode lodes lour loured lours loused ludo oles resold sloe sloes slue slued slues sol sols","t":60},{"s":"favourite","c":"e","w":"after are ate avert ear eat era fare fate favorite favourite fear feat fire five fiver foe fore forte fret furtive irate ire ore outer over overt rate rave rev rife rite rivet roe rote route rue tea tear tie tier tire toe tore true vet veto vie virtue vote voter","x":"afire aver eta euro fave fer feta fie orate ovate ref refit rive rove tare trove urea vireo vitae","t":35},{"s":"knowledge","c":"o","w":"doe dog dole don done down ego endow eon glow glowed god gold golden gone gown gowned know knowledge lodge log lone long longed low lowed nod node now ode ogle ogled old olden one owe owed owl own owned woe wok woke woken won","x":"doge dongle dowel geode keno lode loge noel wodge wold wonk","t":30},{"s":"household","c":"s","w":"does doles dos dose douse duels dues holds holes hoods hose hosed house housed household hues hush hushed loose loosed lose louse lush odes oodles she shed shod shoe shoo shooed should sled sold sole soled solo soloed soul sue sued use used","x":"dosh duos hes hods hols lodes loos loused ohs oles oohs shh sloe slue slued sol sou","t":35},{"s":"happiness","c":"e","w":"ape apes ashen ashes aspen aspens happen happens happiness heap heaps hen hens nape napes pane panes pansies pea peas pen pens pep peps phase phases pie pies pine pines pipe pipes sane sea seas shape shapes she shies shine shines sine snipe snipes spies spine spines","x":"anise apse apses ens hep hes hessian hie hies hipness nae neap neaps pepsin sapiens sens sepia shes sines","t":40},{"s":"astronomy","c":"n","w":"ant ants any arson astronomy man manor manors mans many maroon maroons mason masonry matron matrons moan moans moon moons morn morns nasty nay nays nor norm norms nosy not onto ran ransom rant rants rayon roman snooty snot son soon stony tan tans ton tons torn yarn yarns","x":"antsy mono myna mynas nary notary roan roans snoot sonar tansy tarn tarns tony transom yon","t":40}];
+/* Same brain sets: [prompt, three sample answers used only by the sample partner] */
+var Q=[
+[["A pizza topping","pepperoni","cheese","mushroom"],["Something you find in a kitchen drawer","spoon","knife","fork"],["A number from 1 to 10","7","3","5"],["An animal you would see at the zoo","lion","elephant","giraffe"],["Something people forget to pack","toothbrush","charger","socks"]],
+[["A fruit","apple","banana","orange"],["Something you take to the beach","towel","bucket","sun cream"],["A colour","blue","red","green"],["A board game","monopoly","chess","scrabble"],["A reason to be late","traffic","overslept","missed the bus"]],
+[["A flavour of ice cream","vanilla","chocolate","strawberry"],["Something in a pencil case","pencil","pen","rubber"],["A day of the week","friday","saturday","monday"],["A sport played with a ball","football","tennis","rugby"],["Something that makes people laugh","jokes","tickling","cats"]],
+[["A breakfast food","toast","cereal","eggs"],["Something in a bathroom","toothbrush","towel","soap"],["A month of the year","december","july","january"],["A pet","dog","cat","hamster"],["Something to do on a rainy day","watch tv","read","sleep"]],
+[["A vegetable","carrot","potato","broccoli"],["Something in a school bag","books","lunch","pencil case"],["A shape","circle","square","triangle"],["A musical instrument","guitar","piano","drums"],["Something that is cold","ice","snow","ice cream"]],
+[["A sandwich filling","cheese","ham","tuna"],["Something you find in a garden","flowers","grass","shed"],["A letter of the alphabet","a","z","s"],["A job","teacher","doctor","firefighter"],["Something to take to a desert island","water","knife","phone"]],
+[["A biscuit","digestive","bourbon","custard cream"],["Something with wheels","car","bike","bus"],["A season","summer","winter","autumn"],["A farm animal","cow","pig","sheep"],["Something that smells good","bread","flowers","coffee"]],
+[["A hot drink","tea","coffee","hot chocolate"],["Something in a fridge","milk","cheese","butter"],["Heads or tails","heads","tails","heads"],["A planet","mars","earth","saturn"],["Something you do before bed","brush teeth","read","shower"]],
+[["A sweet treat","chocolate","cake","ice cream"],["Something in a toolbox","hammer","screwdriver","spanner"],["A number from 1 to 100","50","7","100"],["A sea creature","shark","dolphin","fish"],["Something you do at a party","dance","eat cake","sing"]],
+[["A soup","tomato","chicken","vegetable"],["Something in a pocket","phone","keys","wallet"],["A direction","left","north","up"],["A bird","robin","pigeon","eagle"],["Something that is yellow","banana","sun","lemon"]],
+[["A pasta dish","spaghetti bolognese","lasagne","carbonara"],["Something you find at a park","swings","bench","trees"],["A time of day","morning","noon","midnight"],["A fairytale character","cinderella","snow white","goldilocks"],["Something that is loud","thunder","drums","fireworks"]],
+[["A takeaway","pizza","chinese","fish and chips"],["Something in a car","seat","steering wheel","radio"],["A chess piece","queen","king","knight"],["An insect","bee","ant","butterfly"],["Something that flies","bird","plane","kite"]]
+];
+var N=P.length,QN=Q.length,PTS={3:1,4:2,5:3,6:4,7:6,8:8,9:12},ROUND=120,QT=20,BTARGET=3;
+var EPOCH=Date.UTC(2026,11,17);
+var $=function(id){return document.getElementById(id)};
+var SVG="http://www.w3.org/2000/svg";
+var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function sv(tag,attrs){var e=document.createElementNS(SVG,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);return e}
+function pts(w){return PTS[w.length]||0}
+function sum(ws){return ws.reduce(function(a,w){return a+pts(w)},0)}
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function clean(s,n){return String(s==null?"":s).replace(/[\u0000-\u001f\u007f]/g," ").replace(/\s+/g," ").trim().slice(0,n)}
+var cache={};
+function lists(pid){if(!cache[pid]){var c=P[pid].w.split(" "),x=P[pid].x?P[pid].x.split(" "):[];cache[pid]={com:c,ext:x,all:c.concat(x),set:new Set(c.concat(x))}}return cache[pid]}
+function dayIndex(){var n=new Date();return Math.round((Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())-EPOCH)/864e5)}
+function mod(a,n){n=n||N;return((a%n)+n)%n}
+var DAY=dayIndex(),TODAY=mod(DAY),BTODAY=mod(DAY,QN);
+
+/* ---------- result codes ---------- */
+var A32="abcdefghijklmnopqrstuvwxyz234567";
+function b32(u8){var out="",bits=0,v=0;for(var i=0;i<u8.length;i++){v=v<<8|u8[i];bits+=8;while(bits>=5){out+=A32[v>>>bits-5&31];bits-=5}}if(bits)out+=A32[v<<5-bits&31];return out}
+function unb32(s){var out=[],bits=0,v=0;for(var i=0;i<s.length;i++){var k=A32.indexOf(s[i]);if(k<0)return null;v=v<<5|k;bits+=5;if(bits>=8){out.push(v>>>bits-8&255);bits-=8}v&=255}return new Uint8Array(out)}
+function squash(s){return String(s).toLowerCase().replace(/\s+/g,"")}
+/* wheel: COLLAB-<wheel>-<word bits>-<name> */
+function encode(pid,name,words){var L=lists(pid),u=new Uint8Array(Math.ceil(L.all.length/8)),s=new Set(words);L.all.forEach(function(w,i){if(s.has(w))u[i>>3]|=1<<(i&7)});return"COLLAB-"+pid+"-"+b32(u)+"-"+b32(new TextEncoder().encode(name))}
+function decode(str){var m=/collab-(\d{1,3})-([a-z2-7]+)-([a-z2-7]*)/.exec(squash(str));if(!m)return{err:"format"};var pid=+m[1];if(!(pid>=0&&pid<N))return{err:"format"};var L=lists(pid),u=unb32(m[2]),nb=unb32(m[3]);if(!u||!nb||u.length!==Math.ceil(L.all.length/8))return{err:"format"};var words=L.all.filter(function(w,i){return u[i>>3]>>(i&7)&1});var name="";try{name=new TextDecoder().decode(nb)}catch(e){}return{pid:pid,words:words,name:clean(name,14)}}
+/* same brain: COLLAB-S<set>-<name, call and five answers> */
+function bEncode(set,name,ans,call){var parts=[name,call==null?"":String(call)];for(var i=0;i<5;i++)parts.push(ans[i]||"");return"COLLAB-S"+set+"-"+b32(new TextEncoder().encode(parts.join("\n")))}
+function bDecode(str){var m=/collab-s(\d{1,3})-([a-z2-7]+)/.exec(squash(str));if(!m)return{err:"format"};var set=+m[1];if(!(set>=0&&set<QN))return{err:"format"};var u=unb32(m[2]);if(!u)return{err:"format"};var txt="";try{txt=new TextDecoder().decode(u)}catch(e){return{err:"format"}}var p=txt.split("\n");if(p.length<7)return{err:"format"};var call=p[1]===""?null:Math.max(0,Math.min(5,parseInt(p[1],10)||0));return{set:set,name:clean(p[0],14),call:call,ans:p.slice(2,7).map(function(a){return clean(a,28)})}}
+
+/* ---------- wheel logic ---------- */
+function robin(pid){var r=rng(pid*7919+101),p={3:.5,4:.42,5:.3,6:.2,7:.12,8:.08,9:.1},L=lists(pid),out=[];L.com.forEach(function(w){if(r()<p[w.length])out.push(w)});L.ext.forEach(function(w){if(r()<.03)out.push(w)});return out}
+function compare(pid,mine,theirs){var L=lists(pid),a=new Set(mine),b=new Set(theirs);var both=mine.filter(function(w){return b.has(w)}),onlyA=mine.filter(function(w){return!b.has(w)}),onlyB=theirs.filter(function(w){return!a.has(w)});var union=mine.concat(onlyB);var bylen=function(x,y){return y.length-x.length||(x<y?-1:1)};[both,onlyA,onlyB].forEach(function(l){l.sort(bylen)});var missed=L.com.filter(function(w){return!a.has(w)&&!b.has(w)}).sort(bylen);var nineMissed=L.all.filter(function(w){return w.length===9&&!a.has(w)&&!b.has(w)});return{both:both,onlyA:onlyA,onlyB:onlyB,team:sum(union),a:sum(mine),b:sum(theirs),overlap:union.length?both.length/union.length:0,missed:missed,nine:nineMissed,target:P[pid].t}}
+
+/* ---------- same brain logic ---------- */
+var NUMW={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90,hundred:100};
+var STOP={a:1,an:1,the:1,my:1,your:1,some:1,to:1,of:1};
+function norm(s){
+  var raw=String(s||"").toLowerCase();try{raw=raw.normalize("NFKD").replace(/[\u0300-\u036f]/g,"")}catch(e){}
+  raw=raw.replace(/&/g," and ").replace(/[^a-z0-9 ]+/g," ");
+  var toks=raw.split(/\s+/).filter(Boolean),kept=toks.filter(function(t){return!STOP[t]});if(!kept.length)kept=toks;
+  return kept.map(function(t){if(NUMW[t]!=null)return String(NUMW[t]);if(t.length>4&&/ies$/.test(t))return t.slice(0,-3)+"y";if(t.length>4&&/(s|x|z|ch|sh|o)es$/.test(t))return t.slice(0,-2);if(t.length>3&&/[^s]s$/.test(t))return t.slice(0,-1);return t}).join("")}
+function lev(a,b){var m=a.length,n=b.length,d=[],i,j;for(i=0;i<=m;i++)d[i]=[i];for(j=1;j<=n;j++)d[0][j]=j;for(i=1;i<=m;i++)for(j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n]}
+function same(a,b){var x=norm(a),y=norm(b);return!!x&&x===y}
+function near(a,b){var x=norm(a),y=norm(b);if(!x||!y||x===y)return false;var m=Math.min(x.length,y.length);return(m>=3&&(x.indexOf(y)>=0||y.indexOf(x)>=0))||(m>=4&&lev(x,y)<=2)}
+function bRobin(set){var r=rng(set*131+7),ans=Q[set].map(function(q){var u=r();return q[u<.55?1:u<.85?2:3]});return{name:"Robin",ans:ans,call:2+Math.floor(r()*2),sample:true}}
+function bCompare(set,mine,theirs,over){var rows=[],n=0;for(var i=0;i<5;i++){var a=mine[i]||"",b=theirs[i]||"",auto=same(a,b),m=auto||!!(over&&over[i]&&a&&b);if(m)n++;rows.push({q:Q[set][i][0],a:a,b:b,auto:auto,near:!auto&&near(a,b),match:m})}return{rows:rows,n:n}}
+window.__collab={on:function(){return ON},encode:encode,decode:decode,robin:robin,compare:compare,lists:lists,N:N,bEncode:bEncode,bDecode:bDecode,same:same,near:near,norm:norm,bRobin:bRobin,bCompare:bCompare,QN:QN};
+
+/* ---------- storage (one browser only; the code is the thing that travels) ---------- */
+function load(k){try{return JSON.parse(localStorage.getItem("collab:v1:"+k))}catch(e){return null}}
+function save(k,v){try{localStorage.setItem("collab:v1:"+k,JSON.stringify(v))}catch(e){}}
+
+/* ---------- state ---------- */
+var S={phase:"home",game:"wheel",mode:"daily",k:0,pid:TODAY,found:[],order:"",endsAt:0,name:"",partner:null,played:false};
+var B={mode:"daily",k:0,set:BTODAY,ans:[],call:null,idx:0,endsAt:0,partner:null,over:{},played:false};
+var picks=[],raf=0,timers=[],stale=false;
+function G(){return S.game==="brain"?B:S}
+function myName(){return S.name||"You"}
+function theirName(){var p=G().partner,n=p&&p.name||"Partner";return n.toLowerCase()===myName().toLowerCase()?n+" 2":n}
+function readName(){S.name=clean($("nameIn").value,14);save("name",S.name)}
+function outerLetters(pid){var s=P[pid].s,c=P[pid].c,i=s.indexOf(c);var arr=(s.slice(0,i)+s.slice(i+1)).split(""),r=rng(pid+11);for(var j=arr.length-1;j>0;j--){var q=Math.floor(r()*(j+1)),t=arr[j];arr[j]=arr[q];arr[q]=t}return arr.join("")}
+function persist(){if(S.mode!=="daily")return;save("r",{day:DAY,w:S.found,pc:S.partner&&S.partner.code||""})}
+function persistB(){if(B.mode!=="daily")return;save("rb",{day:DAY,a:B.ans,call:B.call,over:B.over,pc:B.partner&&B.partner.code||""})}
+
+/* ---------- wheel ---------- */
+function pol(r,deg){var a=deg*Math.PI/180;return[(170+r*Math.cos(a)).toFixed(2),(170+r*Math.sin(a)).toFixed(2)]}
+function buildWheel(svg,centre,outer,opts){
+  opts=opts||{};svg.textContent="";
+  if(opts.timer){svg.appendChild(sv("circle",{class:"track",cx:170,cy:170,r:162}));var tm=sv("circle",{class:"time",cx:170,cy:170,r:162});var C=2*Math.PI*162;tm.setAttribute("stroke-dasharray",C);tm.id="timeRing";svg.appendChild(tm)}
+  var body=sv("g",{class:"body"}),og=sv("g",{class:"outer"});body.appendChild(og);
+  for(var i=0;i<8;i++){
+    var a0=-112.5+i*45+2.2,a1=a0+45-4.4,R=146,r=60;
+    var p1=pol(R,a0),p2=pol(R,a1),p3=pol(r,a1),p4=pol(r,a0);
+    var g=sv("g",{class:"seg","data-slot":i+1});
+    g.appendChild(sv("path",{d:"M"+p1+" A"+R+" "+R+" 0 0 1 "+p2+" L"+p3+" A"+r+" "+r+" 0 0 0 "+p4+" Z"}));
+    var tp=pol(104,-90+i*45),t=sv("text",{x:tp[0],y:tp[1]});t.textContent=opts.mask?"?":outer[i].toUpperCase();g.appendChild(t);
+    if(!opts.mask){g.setAttribute("role","button");g.setAttribute("tabindex","0");g.setAttribute("aria-label","Letter "+outer[i].toUpperCase())}
+    og.appendChild(g)}
+  var m=sv("g",{class:"seg mid","data-slot":0});m.appendChild(sv("circle",{cx:170,cy:170,r:50}));var mt=sv("text",{x:170,y:172});mt.textContent=opts.mask?"?":centre.toUpperCase();m.appendChild(mt);
+  if(!opts.mask){m.setAttribute("role","button");m.setAttribute("tabindex","0");m.setAttribute("aria-label","Centre letter "+centre.toUpperCase())}
+  body.appendChild(m);svg.appendChild(body)}
+function slotChar(s){return s===0?P[S.pid].c:S.order[s-1]}
+function word(){return picks.map(slotChar).join("")}
+function dim(){$("entry").classList.toggle("stale",stale)}
+function paintPicks(){
+  dim();var segs=$("wheel").querySelectorAll(".seg");for(var i=0;i<segs.length;i++){segs[i].classList.toggle("on",picks.indexOf(+segs[i].getAttribute("data-slot"))>=0)}
+  var e=$("entry");e.textContent="";
+  if(!picks.length){e.appendChild(el("span","ph","Tap the letters or type"));return}
+  picks.forEach(function(s){e.appendChild(el("span",s===0?"c":"",slotChar(s)))})}
+function say(msg,kind){var s=$("say");s.textContent=msg;s.className="say "+(kind||"")}
+function flash(cls){var e=$("entry");e.classList.remove("bad","good");void e.offsetWidth;e.classList.add(cls)}
+function reject(msg){say(msg,"no");flash("bad");stale=true;dim()}
+function fresh(){if(stale){stale=false;picks=[]}}
+function press(slot){if(S.phase!=="play")return;fresh();var i=picks.indexOf(slot);if(i>=0)picks.splice(i,1);else picks.push(slot);say("");paintPicks()}
+function typeChar(ch){fresh();var c=P[S.pid].c;if(ch===c&&picks.indexOf(0)<0){press(0);return}for(var i=0;i<8;i++){if(S.order[i]===ch&&picks.indexOf(i+1)<0){press(i+1);return}}paintPicks();flash("bad")}
+function del(){if(stale){fresh();say("");paintPicks();return}if(picks.length){picks.pop();say("");paintPicks()}}
+function shuffle(){fresh();var perm=[0,1,2,3,4,5,6,7];for(var j=7;j>0;j--){var q=Math.floor(Math.random()*(j+1)),t=perm[j];perm[j]=perm[q];perm[q]=t}var old=S.order;S.order=perm.map(function(p){return old[p]}).join("");picks=picks.map(function(s){return s===0?0:perm.indexOf(s-1)+1});buildWheel($("wheel"),P[S.pid].c,S.order,{timer:true});var og=$("wheel").querySelector(".outer");og.classList.add("spin");paintPicks();tick(true)}
+function submit(){
+  if(S.phase!=="play")return;var w=word(),L=lists(S.pid),c=P[S.pid].c;
+  if(!w||stale)return;
+  if(w.length<3){reject("Three letters or more");return}
+  if(w.indexOf(c)<0){reject("Use the centre letter, "+c.toUpperCase());return}
+  if(S.found.indexOf(w)>=0){reject("Already found");return}
+  if(!L.set.has(w)){reject("Not in the word list");return}
+  S.found.push(w);picks=[];flash("good");if(S.mode==="daily")save("wip",{day:DAY,w:S.found});
+  say(w.length===9?"The full wheel! +12":"+"+pts(w)+(pts(w)===1?" point":" points"),"ok");
+  if(w.length===9)confetti(.5,.35,110);
+  paintPicks();paintFound(true)}
+function chip(w,cls){var li=el("li","chip"+(cls?" "+cls:""));li.appendChild(document.createTextNode(w));li.appendChild(el("small","",String(pts(w))));return li}
+function paintFound(isNew){
+  var ul=$("foundList");ul.textContent="";
+  for(var i=S.found.length-1;i>=0;i--){var w=S.found[i];ul.appendChild(chip(w,(w.length===9?"nine ":"")+(isNew&&i===S.found.length-1?"new":"")))}
+  $("foundNone").hidden=S.found.length>0;$("pWords").textContent=S.found.length;$("pPts").textContent=sum(S.found)}
+function tick(once){
+  var left=Math.max(0,S.endsAt-Date.now()),sec=Math.ceil(left/1000);
+  $("clock").textContent=Math.floor(sec/60)+":"+("0"+sec%60).slice(-2);
+  var hurry=left<=15000;$("clock").classList.toggle("hurry",hurry);$("wheel").classList.toggle("hurry",hurry);
+  var ring=$("timeRing");if(ring){var C=2*Math.PI*162;ring.setAttribute("stroke-dashoffset",C*(1-left/(ROUND*1000)))}
+  if(once===true)return;
+  if(left<=0){finish();return}
+  raf=requestAnimationFrame(tick)}
+function startRound(){
+  readName();if(api)cSay("");
+  if(online()&&G().mode==="daily"){beginOnline();return}
+  beginLocal()}
+function beginLocal(endsAt,found){
+  if(S.game==="brain"){startBrain();return}
+  S.found=found||[];S.partner=null;S.played=false;picks=[];stale=false;S.order=outerLetters(S.pid);S.endsAt=endsAt||Date.now()+ROUND*1000;go("play")}
+function finish(){cancelAnimationFrame(raf);picks=[];S.played=true;persist();if(S.mode==="daily"){save("wip",null);if(online())pushPlay("wheel")}go("done")}
+
+/* ---------- same brain round ---------- */
+function startBrain(){B.ans=[];B.call=null;B.idx=0;B.partner=null;B.over={};B.played=false;B.endsAt=Date.now()+QT*1000;$("bAns").value="";go("bplay");try{$("bAns").focus()}catch(e){}}
+function renderBPlay(draft){
+  var calling=B.idx>=5;$("bAsk").hidden=calling;$("bCallBox").hidden=!calling;
+  var dots=$("bDots").children;for(var i=0;i<5;i++)dots[i].className=i<B.idx?"done":i===B.idx?"now":"";
+  if(calling)return;
+  $("bCount").textContent="Prompt "+(B.idx+1)+" of 5";$("bPrompt").textContent=Q[B.set][B.idx][0];$("bAns").value=draft||"";
+  bTick()}
+function bTick(){
+  var left=Math.max(0,B.endsAt-Date.now()),bar=$("bBar");
+  bar.style.transform="scaleX("+(left/(QT*1000)).toFixed(4)+")";bar.classList.toggle("hurry",left<=5000);
+  if(left<=0){lockIn();return}
+  raf=requestAnimationFrame(bTick)}
+function lockIn(){
+  if(S.phase!=="bplay"||B.idx>=5)return;cancelAnimationFrame(raf);
+  B.ans[B.idx]=clean($("bAns").value,28);B.idx++;if(B.mode==="daily")save("wipb",{day:DAY,a:B.ans});B.endsAt=Date.now()+QT*1000;renderBPlay("");
+  if(B.idx<5){try{$("bAns").focus()}catch(e){}}else{try{$("bAns").blur()}catch(e){}}}
+function callIt(n){if(S.phase!=="bplay"||B.idx<5)return;B.call=n;B.played=true;persistB();if(B.mode==="daily"){save("wipb",null);if(online())pushPlay("brain")}go("done")}
+
+/* ---------- screens ---------- */
+var PHASES=["home","play","bplay","done","reveal","breveal"];
+function go(phase){
+  S.phase=phase;cancelAnimationFrame(raf);timers.forEach(clearTimeout);timers=[];
+  PHASES.forEach(function(id){$(id).hidden=id!==phase});
+  var brain=S.game==="brain",st=G();
+  $("games").hidden=phase==="play"||phase==="bplay";
+  $("gWheel").setAttribute("aria-pressed",String(!brain));$("gBrain").setAttribute("aria-pressed",String(brain));
+  $("dayTag").textContent=st.mode==="daily"?(brain?"Same brain No. ":"Wheel No. ")+(DAY+1):(brain?"Practice set":"Practice wheel");
+  placeCircles(phase);
+  if(phase==="home")renderHome();if(phase==="play")renderPlay();if(phase==="bplay")renderBPlay($("bAns").value);
+  if(phase==="done")renderDone();if(phase==="reveal")renderReveal(true);if(phase==="breveal")renderBReveal(true);
+  window.scrollTo(0,0)}
+function route(){var st=G(),brain=S.game==="brain";if(!st.played)go("home");else if(st.partner)go(brain?"breveal":"reveal");else go("done")}
+function setGame(g){if(S.game===g)return;S.game=g;save("game",g);route()}
+function showFor(){var brain=S.game==="brain",w=document.querySelectorAll(".only-wheel"),b=document.querySelectorAll(".only-brain"),i;for(i=0;i<w.length;i++)w[i].toggleAttribute("hidden",brain);for(i=0;i<b.length;i++)b[i].toggleAttribute("hidden",!brain)}
+function renderHome(){
+  var brain=S.game==="brain",st=G();showFor();
+  $("practiceNote").hidden=st.mode==="daily";$("practiceText").textContent=brain?"Practice set from an earlier day":"Practice wheel from an earlier day";$("bToday").textContent=brain?"Back to today's set":"Back to today's wheel";
+  $("bStart").textContent=brain?"Start the five prompts":"Start my two minutes";
+  if(!$("nameIn").value&&S.name)$("nameIn").value=S.name;
+  var ct=document.querySelectorAll(".code-txt"),lt=document.querySelectorAll(".live-txt"),i;for(i=0;i<ct.length;i++)ct[i].toggleAttribute("hidden",online());for(i=0;i<lt.length;i++)lt[i].toggleAttribute("hidden",!online());
+  if(!brain)buildWheel($("homeWheel"),"","",{mask:true})}
+function renderPlay(){buildWheel($("wheel"),P[S.pid].c,S.order,{timer:true});paintPicks();paintFound(false);say("");tick()}
+function renderDone(){
+  var brain=S.game==="brain";showFor();$("copySay").textContent="";$("codeErr").textContent="";
+  if(brain){
+    $("doneTitle").textContent="Locked in"+(S.name?", "+S.name:"")+".";
+    var ol=$("doneAns");ol.textContent="";
+    for(var i=0;i<5;i++){var li=el("li");li.appendChild(el("span","dq",Q[B.set][i][0]));li.appendChild(el("b",B.ans[i]?"":"none",B.ans[i]||"No answer"));ol.appendChild(li)}
+    $("doneCall").textContent="You called "+B.call+" of 5 to match.";
+    $("myCode").value=bEncode(B.set,myName(),B.ans,B.call);return}
+  var n=S.found.length;
+  $("doneTitle").textContent=n?"Time. "+(n>=15?"Great round":n>=8?"Nice work":"Good start")+(S.name?", "+S.name:"")+".":"Time. No words this round.";
+  $("dWords").textContent=n;$("dPts").textContent=sum(S.found);
+  var longest=S.found.slice().sort(function(a,b){return b.length-a.length})[0];$("dLong").textContent=longest||"–";
+  var ul=$("doneWords");ul.textContent="";S.found.slice().sort(function(a,b){return b.length-a.length||(a<b?-1:1)}).forEach(function(w){ul.appendChild(chip(w,w.length===9?"nine":""))});
+  $("myCode").value=encode(S.pid,myName(),S.found)}
+function usePartnerCode(){
+  var raw=$("partnerCode").value,err=$("codeErr"),brain=S.game==="brain",sq=squash(raw);
+  if(!sq){err.textContent="Paste your partner's code first.";return}
+  if(sq===squash($("myCode").value)){err.textContent="That is your own code. Paste the one your partner sent you.";return}
+  var isB=/collab-s\d/.test(sq);
+  if(brain&&!isB&&!decode(raw).err){err.textContent="That is a Word wheel code. Switch to Word wheel to use it.";return}
+  if(!brain&&isB&&!bDecode(raw).err){err.textContent="That is a Same brain code. Switch to Same brain to use it.";return}
+  var d=brain?bDecode(raw):decode(raw);
+  if(d.err){err.textContent="That does not look like a full Collab code. Ask your partner to copy the whole thing, starting with COLLAB.";return}
+  if(brain?d.set!==B.set:d.pid!==S.pid){err.textContent="That code is for a different day. You both need to play the same day's game.";return}
+  err.textContent="";
+  if(brain){B.partner={name:d.name,ans:d.ans,call:d.call,sample:false,code:sq};B.over={};persistB();go("breveal")}
+  else{S.partner={name:d.name,words:d.words,sample:false,code:sq};persist();go("reveal")}}
+
+/* ---------- wheel reveal ---------- */
+function later(fn,ms){timers.push(setTimeout(fn,ms))}
+function countUp(node,to,ms){if(reduce||!ms){node.textContent=to;return}var t0=performance.now();(function step(t){var f=Math.min(1,(t-t0)/ms);node.textContent=Math.round(to*(1-Math.pow(1-f,3)));if(f<1)requestAnimationFrame(step)})(t0)}
+function layoutVenn(overlap){
+  var v=$("venn"),W=v.clientWidth||320,R=Math.min(128,W/3.4),d=R*(1.4-.56*overlap),H=2*R;
+  v.style.height=H+"px";
+  var a=v.querySelector(".a"),b=v.querySelector(".b");
+  [a,b].forEach(function(c){c.style.width=c.style.height=2*R+"px";c.style.top="0"});
+  a.style.left=(W/2-d/2-R)+"px";b.style.left=(W/2+d/2-R)+"px";
+  $("nA").style.left=(W/2-R)+"px";$("nBoth").style.left=W/2+"px";$("nB").style.left=(W/2+R)+"px";
+  ["nA","nBoth","nB"].forEach(function(id){$(id).style.top=R+"px"})}
+var lastCmp=null;
+function renderReveal(animate){
+  timers.forEach(clearTimeout);timers=[];
+  var c=compare(S.pid,S.found,S.partner.words),me=myName(),them=theirName();lastCmp=c;
+  animate=animate&&!reduce;
+  $("rvMe").textContent=me;$("rvThem").textContent=them;$("sampleTag").hidden=!(S.partner.sample||S.partner.late);$("sampleTag").textContent=S.partner.sample?"Sample partner":"Played late";
+  $("bSwap").textContent=S.partner.live?"Back to my circles":"Use a different code";
+  $("kA").textContent="Only "+me;$("kB").textContent="Only "+them;$("hA").textContent="Only "+me;$("hB").textContent="Only "+them;
+  $("dnA").textContent=me;$("dnB").textContent=them;
+  var pct=Math.round(c.overlap*100);
+  $("overlapLine").textContent=(c.both.length+c.onlyA.length+c.onlyB.length===0)?"No words on either side this time.":pct+"% of your combined words were found by both of you. "+(pct>=55?"You think alike.":pct<=25?"You covered different ground, and that is what lifts a team score.":"A good mix of shared and separate finds.");
+  var diffT=c.team-c.target;
+  $("teamBig").textContent=c.team+" of a "+c.target+" target";
+  $("teamSay").textContent=(diffT>0?"Target beaten by "+diffT+". ":diffT===0?"Target hit exactly. ":Math.abs(diffT)+" short of the target. ")+"A word you both found counts once, so the words only one of you spotted are what push this up.";
+  var diff=c.a-c.b;
+  $("duelSay").textContent=diff===0?"A dead heat.":(diff>0?me:them)+" "+(diff>0&&!S.name?"win":"wins")+" by "+Math.abs(diff)+(Math.abs(diff)===1?" point.":" points.");
+  function fill(id,ws,emptyMsg){var ul=$(id);ul.textContent="";if(!ws.length){ul.appendChild(el("li","empty",emptyMsg));return}ws.forEach(function(w){var li=chip(w);if(animate)li.classList.add("pre");ul.appendChild(li)})}
+  fill("colA",c.onlyA,"None");fill("colBoth",c.both,"No matches");fill("colB",c.onlyB,"None");
+  var ml=$("missedList");ml.textContent="";
+  c.nine.forEach(function(w){var li=chip(w,"nine");if(animate)li.classList.add("pre");ml.appendChild(li)});
+  var shown=c.missed.filter(function(w){return w.length<9}).slice(0,14);
+  shown.forEach(function(w){var li=chip(w);if(animate)li.classList.add("pre");ml.appendChild(li)});
+  var rest=c.missed.filter(function(w){return w.length<9}).length-shown.length;
+  $("missedSay").textContent=(c.nine.length?"Neither of you found the full nine-letter word. ":"")+(shown.length?"Common words neither of you found"+(rest>0?", plus "+rest+" more.":"."):c.nine.length?"":"You found every common word between you.");
+  var v=$("venn"),ringV=$("ringV"),C=2*Math.PI*50,frac=Math.min(1,c.team/c.target);
+  ringV.setAttribute("stroke-dasharray",C);
+  layoutVenn(c.overlap);
+  function setFinal(){v.classList.remove("out","quiet");$("nA").textContent=c.onlyA.length;$("nBoth").textContent=c.both.length;$("nB").textContent=c.onlyB.length;
+    ringV.setAttribute("stroke-dashoffset",C*(1-frac));$("ring").classList.toggle("hit",c.team>=c.target);$("teamPts").textContent=c.team;
+    $("barA").style.flexGrow=c.a||(c.b?0:1);$("barB").style.flexGrow=c.b||(c.a?0:1);$("ptsA").textContent=c.a;$("ptsB").textContent=c.b;
+    var pre=$("reveal").querySelectorAll(".pre");for(var i=0;i<pre.length;i++)pre[i].classList.remove("pre")}
+  if(!animate){setFinal();return}
+  v.classList.add("out","quiet");ringV.setAttribute("stroke-dashoffset",C);$("ring").classList.remove("hit");$("teamPts").textContent="0";
+  $("barA").style.flexGrow=0;$("barB").style.flexGrow=0;$("ptsA").textContent="0";$("ptsB").textContent="0";
+  ["nA","nBoth","nB"].forEach(function(id){$(id).textContent="0"});
+  void v.offsetWidth;
+  later(function(){v.classList.remove("out")},150);
+  later(function(){v.classList.remove("quiet");countUp($("nBoth"),c.both.length,700)},1150);
+  later(function(){countUp($("nA"),c.onlyA.length,600);countUp($("nB"),c.onlyB.length,600)},1650);
+  later(function(){ringV.setAttribute("stroke-dashoffset",C*(1-frac));countUp($("teamPts"),c.team,1000)},2400);
+  later(function(){if(c.team>=c.target){$("ring").classList.add("hit");burstAt($("ring"),130)}},3400);
+  later(function(){$("barA").style.flexGrow=c.a||(c.b?0:1);$("barB").style.flexGrow=c.b||(c.a?0:1);countUp($("ptsA"),c.a,900);countUp($("ptsB"),c.b,900)},3600);
+  var chips=$("reveal").querySelectorAll(".cols .pre, .missed .pre"),gap=Math.min(55,1800/Math.max(1,chips.length));
+  for(var i=0;i<chips.length;i++)(function(n,i){later(function(){n.classList.remove("pre")},4300+i*gap)})(chips[i],i)}
+window.addEventListener("resize",function(){if(S.phase==="reveal"&&lastCmp)layoutVenn(lastCmp.overlap)});
+
+/* ---------- same brain reveal ---------- */
+function renderBReveal(animate){
+  timers.forEach(clearTimeout);timers=[];
+  var c=bCompare(B.set,B.ans,B.partner.ans,B.over),me=myName(),them=theirName();
+  animate=animate&&!reduce;
+  $("brMe").textContent=me;$("brThem").textContent=them;$("brSample").hidden=!(B.partner.sample||B.partner.late);$("brSample").textContent=B.partner.sample?"Sample partner":"Played late";
+  $("bSwap2").textContent=B.partner.live?"Back to my circles":"Use a different code";
+  var ol=$("bRows");ol.textContent="";
+  c.rows.forEach(function(r,i){
+    var li=el("li","row"+(r.match?" match":""));
+    var q=el("p","q");q.appendChild(el("span","qn",String(i+1)));q.appendChild(el("span","qt",r.q));q.appendChild(el("span","tag","Match"));
+    var pair=el("div","pair");
+    var a=el("span","ans a"+(r.a?"":" none"));a.appendChild(el("span","",r.a||"No answer"));
+    var b=el("span","ans b"+(r.b?"":" none"));b.appendChild(el("span","",r.b||"No answer"));
+    pair.appendChild(a);pair.appendChild(b);li.appendChild(q);li.appendChild(pair);
+    var btn=el("button","link sameb",r.match&&!r.auto?"Undo, these are different":r.near?"Close. Count it as a match?":"We meant the same thing");btn.type="button";
+    if(r.auto||!r.a||!r.b)btn.classList.add("off");else btn.addEventListener("click",function(){B.over[i]=!B.over[i];persistB();renderBReveal(false)});
+    li.appendChild(btn);
+    if(animate){li.classList.add("pre","hid");li.classList.remove("match")}
+    ol.appendChild(li)});
+  var ringV=$("bRingV"),C=2*Math.PI*50;ringV.setAttribute("stroke-dasharray",C);
+  var ca=B.call,cb=B.partner.call,da=ca==null?9:Math.abs(ca-c.n),db=cb==null?9:Math.abs(cb-c.n);
+  $("bBig").textContent=c.n+" of 5 matched";
+  $("bSay").textContent=c.n===5?"A perfect five. One brain.":c.n>=4?"Target beaten. Practically one brain.":c.n===BTARGET?"Target hit. Three or more is a good day.":(BTARGET-c.n)+" short of the target of three.";
+  $("bCalls").textContent=me+" called "+(ca==null?"nothing":ca)+", "+them+" called "+(cb==null?"nothing":cb)+".";
+  var youWin=da<db&&!S.name,exact=Math.min(da,db)===0;
+  $("bCallSay").textContent=da===db?(da===0?"You both called it exactly.":"Equally close. The head-to-head is a draw."):(da<db?me:them)+" "+(exact?"called it exactly":youWin?"were closer":"was closer")+" and "+(youWin?"take":"takes")+" the head-to-head.";
+  var fin=$("bFinale");
+  function score(n){ringV.setAttribute("stroke-dashoffset",C*(1-n/5));$("bRing").classList.toggle("hit",n>=BTARGET)}
+  if(!animate){score(c.n);$("bMatchN").textContent=c.n;fin.classList.remove("quiet");return}
+  score(0);$("bMatchN").textContent="0";fin.classList.add("quiet");
+  var step=1500;
+  c.rows.forEach(function(r,i){var li=ol.children[i],t=300+i*step;
+    later(function(){li.classList.remove("pre");try{li.scrollIntoView({block:"nearest",behavior:"smooth"})}catch(e){}},t);
+    later(function(){li.classList.remove("hid");li.classList.add("show")},t+650);
+    later(function(){if(r.match){li.classList.add("match");burstAt(li.querySelector(".pair"),26)}else li.classList.add("miss")},t+1100)});
+  later(function(){fin.classList.remove("quiet");try{fin.scrollIntoView({block:"nearest",behavior:"smooth"})}catch(e){}score(c.n);countUp($("bMatchN"),c.n,700)},300+5*step+100);
+  later(function(){if(c.n>=BTARGET)burstAt($("bRing"),140)},300+5*step+900)}
+
+/* ---------- confetti in the three inks ---------- */
+var fx=$("fx"),fxc=fx.getContext("2d"),bits=[],fxOn=false;
+function burstAt(node,n){var r=node.getBoundingClientRect();confetti((r.left+r.width/2)/innerWidth,(r.top+r.height/2)/innerHeight,n)}
+function confetti(x,y,n){
+  if(reduce)return;var dpr=Math.min(2,window.devicePixelRatio||1);
+  if(fx.width!==Math.round(innerWidth*dpr)||fx.height!==Math.round(innerHeight*dpr)){fx.width=Math.round(innerWidth*dpr);fx.height=Math.round(innerHeight*dpr)}
+  fxc.setTransform(dpr,0,0,dpr,0,0);
+  var cols=["#FF3F9F","#1E63F0","#2A1C9B","#FFD23F"],pow=n<40?.55:1;
+  for(var i=0;i<n;i++){var a=Math.random()*Math.PI*2,s=(4+Math.random()*9)*pow;bits.push({x:x*innerWidth,y:y*innerHeight,vx:Math.cos(a)*s,vy:Math.sin(a)*s-5*pow,r:3+Math.random()*5,c:cols[i%4],rot:Math.random()*6,vr:(Math.random()-.5)*.4,sq:i%3===0,life:1})}
+  if(!fxOn){fxOn=true;requestAnimationFrame(fxStep)}}
+function fxStep(){
+  fxc.clearRect(0,0,innerWidth,innerHeight);
+  bits=bits.filter(function(b){return b.life>0&&b.y<innerHeight+30});
+  bits.forEach(function(b){b.vy+=.32;b.vx*=.985;b.x+=b.vx;b.y+=b.vy;b.rot+=b.vr;b.life-=.008;fxc.globalAlpha=Math.min(1,b.life*2.5);fxc.fillStyle=b.c;if(b.sq){fxc.save();fxc.translate(b.x,b.y);fxc.rotate(b.rot);fxc.fillRect(-b.r,-b.r*.6,b.r*2,b.r*1.2);fxc.restore()}else{fxc.beginPath();fxc.arc(b.x,b.y,b.r,0,Math.PI*2);fxc.fill()}});
+  fxc.globalAlpha=1;
+  if(bits.length)requestAnimationFrame(fxStep);else{fxOn=false;fxc.clearRect(0,0,innerWidth,innerHeight)}}
+
+/* ---------- online: circles, invite links, automatic reveals ----------
+   Only active when collab-api.js sits beside this page and is filled in.
+   Without it the page works as before, with code swapping. */
+var api=null,ON={ready:false,player:null,circles:[],invite:null,started:{},saved:{},saving:{},fail:{},late:{},busy:false,resume:null};
+function online(){return!!api&&ON.ready}
+function cSay(msg){$("cNote").textContent=msg||""}
+function homeSay(msg){$("homeSay").textContent=msg||""}
+function placeCircles(phase){
+  var box=$("circlesBox"),show=online()&&(phase==="home"||phase==="done");
+  box.hidden=!show;$("codeSwap").open=!online();
+  if(!show)return;
+  if(phase==="home")$("home").appendChild(box);else $("done").insertBefore(box,$("codeSwap"));
+  paintCircles()}
+function ensurePlayer(){
+  var n=S.name||clean($("cMyName").value,14)||clean($("nameIn").value,14);
+  if(!n)return Promise.reject(new Error("Enter your name first."));
+  if(ON.player&&ON.player.name===n)return Promise.resolve(ON.player);
+  return api.saveName(n).then(function(p){ON.player=p;S.name=p.name;save("name",S.name);$("nameIn").value=S.name;return p})}
+function beginOnline(){
+  var g=S.game;if(ON.busy)return;
+  if(!S.name){homeSay("Enter a name so your circle knows who you are.");return}
+  ON.busy=true;homeSay("Starting…");
+  ensurePlayer().then(function(){return api.startPlay(g,DAY)}).then(function(){
+    ON.busy=false;ON.started[g]=true;homeSay("");beginLocal()
+  },function(e){
+    ON.busy=false;homeSay("");cSay("Could not reach the server, so this round is saved on this device for now.");beginLocal()})}
+function resultOf(g){if(g==="wheel")return{words:S.found.slice()};var a=[];for(var i=0;i<5;i++)a.push(B.ans[i]||"");return{answers:a,call:B.call||0}}
+function pushPlay(g){
+  if(!online())return Promise.resolve();
+  ON.saving[g]=true;ON.fail[g]=false;paintCircles();
+  var first=ON.started[g]?Promise.resolve():ensurePlayer().then(function(){return api.startPlay(g,DAY)});
+  return first.then(function(){ON.started[g]=true;return api.submitPlay(g,DAY,resultOf(g))}).then(function(late){
+    ON.saving[g]=false;ON.saved[g]=true;ON.late[g]=!!late;return refreshCircles()
+  },function(e){
+    ON.saving[g]=false;
+    if(/already played/i.test(e&&e.message||"")){ON.saved[g]=true;return refreshCircles()}
+    ON.fail[g]=true;cSay(/name first/i.test(e&&e.message||"")?"Enter your name to save your result online.":"Your result could not be saved online. Check your connection, then try again.");paintCircles()})}
+function syncPlays(){
+  return Promise.all(["wheel","brain"].map(function(g){return api.myPlay(g,DAY).then(function(p){
+    var st=g==="wheel"?S:B,ok=lists(TODAY).set;
+    if(p&&p.submitted_at){
+      ON.started[g]=true;ON.saved[g]=true;ON.late[g]=!!p.late;
+      if(st.mode!=="daily")return;
+      if(g==="wheel"){S.found=(p.result&&p.result.words||[]).filter(function(w){return ok.has(w)});S.played=true;persist()}
+      else{B.ans=(p.result&&p.result.answers||[]).slice(0,5).map(function(a){return clean(a,28)});B.call=Math.max(0,Math.min(5,+(p.result&&p.result.call)||0));B.idx=5;B.played=true;persistB()}
+      return}
+    if(p){
+      ON.started[g]=true;                       /* started on the server but never finished */
+      if(g==="wheel"){
+        if(S.mode!=="daily"||S.phase==="play")return;
+        var w=load("wip"),words=w&&w.day===DAY&&Array.isArray(w.w)?w.w.filter(function(x){return ok.has(x)}):[];
+        var left=new Date(p.started_at).getTime()+ROUND*1000-Date.now();
+        if(left>3000){ON.resume={found:words,endsAt:Date.now()+left};return}
+        S.found=words;S.played=true;persist();save("wip",null);return pushPlay("wheel")}
+      if(B.mode!=="daily"||S.phase==="bplay")return;
+      var wb=load("wipb");B.ans=wb&&wb.day===DAY&&Array.isArray(wb.a)?wb.a.slice(0,5).map(function(a){return clean(a,28)}):[];
+      B.call=0;B.idx=5;B.played=true;persistB();save("wipb",null);return pushPlay("brain")}
+    if(st.mode==="daily"&&st.played)return pushPlay(g)   /* played on this device before going online */
+  })}))}
+function refreshCircles(){
+  if(!online())return Promise.resolve();
+  return api.myCircles().then(function(cs){
+    return Promise.all(cs.map(function(c){return api.circleStatus(c.id,DAY).then(function(rows){c.status=rows;return c})}))
+  }).then(function(cs){ON.circles=cs;paintCircles()},function(){cSay("Could not load your circles. Check your connection.")})}
+function paintCircles(){
+  var box=$("circlesBox");if(box.hidden)return;
+  var g=S.game,st=G(),mine=st.mode==="daily"&&st.played&&ON.saved[g],myId=ON.player&&ON.player.id;
+  $("cNameRow").hidden=!!ON.player;$("cInvite").hidden=!ON.invite;
+  $("cRetry").hidden=!ON.fail[g];
+  $("cSaving").hidden=!ON.saving[g];
+  var ul=$("cList");ul.textContent="";
+  $("cEmpty").hidden=ON.circles.length>0;
+  ON.circles.forEach(function(c){
+    var li=el("li","circle"),head=el("div","chead");head.appendChild(el("b","",c.name));
+    var cp=el("button","link","Copy invite link");cp.type="button";cp.addEventListener("click",function(){copyInvite(c,li)});head.appendChild(cp);li.appendChild(head);
+    var others=c.members.filter(function(m){return m.id!==myId});
+    if(!others.length)li.appendChild(el("p","st","Just you so far. Send the invite link to add someone."));
+    others.forEach(function(m){
+      var row=el("div","cmem"),played=(c.status||[]).some(function(r){return r.player_id===m.id&&r.game===g&&r.played});
+      row.appendChild(el("span","who",m.name));
+      if(played&&mine){var b=el("button","btn small primary","Open reveal");b.type="button";b.addEventListener("click",function(){openReveal(c,m)});row.appendChild(b)}
+      else row.appendChild(el("span","st"+(played?" go":""),played?(st.mode==="daily"&&st.played?"has played. Saving your result…":"has played. Your turn."):"has not played yet"));
+      li.appendChild(row)});
+    ul.appendChild(li)})}
+function copyInvite(c,li){
+  var link=api.inviteLink(c),show=function(){var old=li.querySelector(".clink");if(old)old.remove();var i=el("input","clink");i.readOnly=true;i.value=link;i.setAttribute("aria-label","Invite link for "+c.name);li.appendChild(i);i.focus();i.select()};
+  try{navigator.clipboard.writeText(link).then(function(){cSay("Invite link for "+c.name+" copied. Send it to the person you want to add.")},function(){show();cSay("Copy the link shown under "+c.name+".")})}catch(e){show();cSay("Copy the link shown under "+c.name+".")}}
+function openReveal(c,m){
+  var g=S.game;cSay("");
+  api.circleReveal(c.id,g,DAY).then(function(list){
+    var e=null;list.forEach(function(x){if(x.id===m.id)e=x});
+    if(!e||!e.result){cSay(m.name+" has not finished yet.");return refreshCircles()}
+    if(g==="wheel"){var ok=lists(S.pid).set;S.partner={name:clean(m.name,14),words:(e.result.words||[]).filter(function(w){return ok.has(w)}),sample:false,live:true,late:!!e.late};go("reveal")}
+    else{B.partner={name:clean(m.name,14),ans:(e.result.answers||[]).slice(0,5).map(function(a){return clean(a,28)}),call:Math.max(0,Math.min(5,+e.result.call||0)),sample:false,live:true,late:!!e.late};B.over={};go("breveal")}
+  },function(){cSay("Could not load the reveal. Check your connection.")})}
+function doJoin(){
+  cSay("");
+  return ensurePlayer().then(function(){return api.joinFromLink()}).then(function(id){
+    ON.invite=null;
+    return refreshCircles().then(function(){var name="the circle";ON.circles.forEach(function(c){if(c.id===id)name=c.name});cSay("You joined "+name+".")})
+  },function(e){cSay(e&&e.message||"Could not join that circle.");paintCircles()})}
+function makeCircle(){
+  var name=clean($("cName").value,24);if(!name){cSay("Give the circle a name first.");return}
+  cSay("");
+  ensurePlayer().then(function(){return api.createCircle(name)}).then(function(){
+    $("cName").value="";return refreshCircles().then(function(){cSay("Circle created. Copy its invite link and send it to someone.")})
+  },function(e){cSay(e&&e.message||"Could not create the circle.");paintCircles()})}
+function initOnline(){
+  if(!/^https?:$/.test(location.protocol))return;
+  import("./collab-api.js").then(function(m){
+    if(!m||!m.configured)return;
+    api=m;
+    return api.signIn().then(function(){return api.me()}).then(function(p){
+      ON.player=p;ON.ready=true;ON.invite=api.pendingInvite();
+      if(p&&p.name){S.name=p.name;save("name",S.name);$("nameIn").value=S.name}
+      return syncPlays()
+    }).then(refreshCircles).then(function(){
+      if(ON.invite&&ON.player)return doJoin()
+    }).then(function(){
+      if(ON.resume&&S.mode==="daily"&&!S.played&&S.phase!=="play"&&S.phase!=="bplay"){var r=ON.resume;ON.resume=null;S.game="wheel";beginLocal(r.endsAt,r.found);return}
+      if(S.phase==="home"||S.phase==="done")route()
+    })
+  }).catch(function(e){
+    if(window.console)console.warn("Collab is running without circles:",e&&e.message||e);
+    if(api&&!ON.ready){var n=$("onlineErr");n.textContent="Circles could not start, so this visit uses code swapping. Reason: "+clean(e&&e.message||"unknown",120);n.hidden=false}})}
+setInterval(function(){if(online()&&!document.hidden&&(S.phase==="home"||S.phase==="done"))refreshCircles()},20000);
+document.addEventListener("visibilitychange",function(){if(online()&&!document.hidden&&(S.phase==="home"||S.phase==="done"))refreshCircles()});
+
+/* ---------- wiring ---------- */
+$("bJoin").addEventListener("click",doJoin);
+$("bCircle").addEventListener("click",makeCircle);
+$("cName").addEventListener("keydown",function(e){if(e.key==="Enter")makeCircle()});
+$("cRefresh").addEventListener("click",function(){cSay("");refreshCircles()});
+$("cRetry").addEventListener("click",function(){cSay("");pushPlay(S.game)});
+$("gWheel").addEventListener("click",function(){setGame("wheel")});
+$("gBrain").addEventListener("click",function(){setGame("brain")});
+$("bStart").addEventListener("click",startRound);
+$("nameIn").addEventListener("keydown",function(e){if(e.key==="Enter")startRound()});
+$("wheel").addEventListener("click",function(e){var g=e.target.closest&&e.target.closest(".seg");if(g)press(+g.getAttribute("data-slot"))});
+$("wheel").addEventListener("keydown",function(e){var g=e.target.closest&&e.target.closest(".seg");if(g&&(e.key===" "||e.key==="Enter")&&document.activeElement===g){e.preventDefault();e.stopPropagation();press(+g.getAttribute("data-slot"))}});
+$("bShuffle").addEventListener("click",shuffle);$("bDel").addEventListener("click",del);$("bEnter").addEventListener("click",submit);
+$("bFinish").addEventListener("click",finish);
+document.addEventListener("keydown",function(e){
+  if(S.phase!=="play"||e.metaKey||e.ctrlKey||e.altKey)return;
+  var k=e.key;
+  if(k==="Enter"){e.preventDefault();submit()}
+  else if(k==="Backspace"){e.preventDefault();del()}
+  else if(k==="Escape"){stale=false;picks=[];say("");paintPicks()}
+  else if(k===" "){e.preventDefault();shuffle()}
+  else if(/^[a-zA-Z]$/.test(k)){typeChar(k.toLowerCase())}});
+$("bNext").addEventListener("click",lockIn);
+$("bAns").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();lockIn()}});
+$("bCallRow").addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("button[data-n]");if(b)callIt(+b.getAttribute("data-n"))});
+$("bCopy").addEventListener("click",function(){
+  var t=$("myCode"),done=function(ok){$("copySay").textContent=ok?"Copied. Paste it into a message.":"Select the code above and copy it."};
+  try{navigator.clipboard.writeText(t.value).then(function(){done(true)},function(){t.focus();t.select();done(false)})}catch(e){t.focus();t.select();done(false)}});
+$("bReveal").addEventListener("click",usePartnerCode);
+$("bSample").addEventListener("click",function(){if(S.game==="brain"){B.partner=bRobin(B.set);B.over={};go("breveal")}else{S.partner={name:"Robin",words:robin(S.pid),sample:true};go("reveal")}});
+$("bReplay").addEventListener("click",function(){renderReveal(true);window.scrollTo(0,0)});
+$("bSwap").addEventListener("click",function(){S.partner=null;persist();$("partnerCode").value="";go("done")});
+$("bPractice").addEventListener("click",function(){S.mode="practice";S.k+=1;S.pid=mod(TODAY-S.k);S.found=[];S.partner=null;S.played=false;go("home")});
+$("bReplay2").addEventListener("click",function(){window.scrollTo(0,0);renderBReveal(true)});
+$("bSwap2").addEventListener("click",function(){B.partner=null;B.over={};persistB();$("partnerCode").value="";go("done")});
+$("bPractice2").addEventListener("click",function(){B.mode="practice";B.k+=1;B.set=mod(BTODAY-B.k,QN);B.ans=[];B.call=null;B.partner=null;B.over={};B.played=false;go("home")});
+$("bToday").addEventListener("click",function(){
+  if(S.game==="brain"){B.mode="daily";B.k=0;B.set=BTODAY;B.partner=null;B.over={};B.ans=[];B.call=null;B.played=false;loadBrain()}
+  else{S.mode="daily";S.k=0;S.pid=TODAY;S.partner=null;S.found=[];S.played=false;loadWheel()}
+  route()});
+
+/* ---------- boot ---------- */
+function loadWheel(){var r=load("r");if(!(r&&r.day===DAY&&Array.isArray(r.w)))return;
+  S.found=r.w.filter(function(w){return lists(TODAY).set.has(w)});S.played=true;
+  if(r.pc){var p=decode(r.pc);if(!p.err&&p.pid===TODAY)S.partner={name:p.name,words:p.words,sample:false,code:r.pc}}}
+function loadBrain(){var r=load("rb");if(!(r&&r.day===DAY&&Array.isArray(r.a)))return;
+  B.ans=r.a.slice(0,5).map(function(a){return clean(a,28)});B.call=typeof r.call==="number"?r.call:0;B.over=r.over&&typeof r.over==="object"?r.over:{};B.idx=5;B.played=true;
+  if(r.pc){var p=bDecode(r.pc);if(!p.err&&p.set===BTODAY)B.partner={name:p.name,ans:p.ans,call:p.call,sample:false,code:r.pc}}}
+function start(d){
+  S.name=load("name")||"";
+  if(d&&d.S&&d.B&&d.S.pid<N&&d.B.set<QN){S=d.S;B=d.B;if(d.name)$("nameIn").value=d.name;if(d.code)$("partnerCode").value=d.code;if(d.draft)$("bAns").value=d.draft;
+    if((S.phase==="reveal"&&!S.partner)||(S.phase==="breveal"&&!B.partner))S.phase="done";go(S.phase);return}
+  loadWheel();loadBrain();
+  if(load("game")==="brain")S.game="brain";
+  route()}
+var hot=window.claude&&window.claude.hot;
+if(hot&&hot.snapshot)hot.snapshot(function(){return{S:S,B:B,name:$("nameIn").value,code:$("partnerCode").value,draft:$("bAns").value}});
+if(hot&&hot.ready)hot.ready(function(d){start(d);initOnline()});else{start(hot&&hot.data||{});initOnline()}
+})();
+
+</script>
+</body>
+</html>
